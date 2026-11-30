@@ -49,7 +49,8 @@
       ],
       "scope": "가상 데이터로 동작하는 로컬 MVP를 개발했습니다. 운영 DB와 Airflow 연동은 아직 진행하지 않았습니다.",
       "links": [],
-      "sortDate": "2026-11"
+      "sortDate": "2026-11",
+      "outcome": "가상 데이터로 파이프라인을 실행하고 정상·품질 검사 실패·검사 근거 누락을 재현했습니다. 실행이 끝났어도 검사를 통과하지 못한 데이터는 사용 가능 상태가 되지 않도록 로컬 MVP에서 검증했습니다."
     },
     {
       "slug": "ai-security-management",
@@ -79,7 +80,8 @@
         }
       ],
       "scope": "수집 파이프라인 변경과 관리 업무용 에이전트 개발에 참여했습니다.",
-      "links": []
+      "links": [],
+      "outcome": "현장 투입에 앞서 개발 자료와 코드를 전달했습니다. 참여 기간에는 보안 데이터 수집 원천 추가, 대상별 분류 로직 수정과 관리 업무용 에이전트 개발을 맡았습니다."
     },
     {
       "slug": "transport-optimization",
@@ -121,7 +123,8 @@
         }
       ],
       "scope": "과거 운송 실적으로 모델링과 시뮬레이션 비교 테스트를 수행했습니다.",
-      "links": []
+      "links": [],
+      "outcome": "빈 차량이 차고지로 돌아가는 구간과 여러 날에 걸친 운행을 반영해 배차 집계를 보정했습니다. 같은 물동량에서 상하차 시간에 따라 차량 수·운행 횟수·운송비가 어떻게 달라지는지 비교했습니다."
     },
     {
       "slug": "data-lake-environment-support",
@@ -157,7 +160,8 @@
         }
       ],
       "scope": "2025년 12월에 운영 기능을 개발하고 개발환경 구축안을 작성했습니다. 2026년 1월에는 후속 기술지원으로 구축안을 보완하고 GitLab Runner 장애에 대응했습니다.",
-      "links": []
+      "links": [],
+      "outcome": "데이터 삭제 로직을 테스트하고 Airflow에 로그 정리와 작업 상태 점검 기능을 추가했습니다. 이듬해 1월 후속 지원에서는 GitLab Runner 장애를 조치하고 개발·배포 재개를 확인했습니다."
     },
     {
       "slug": "infrastructure-transition",
@@ -194,7 +198,8 @@
       ],
       "scope": "기존 환경과 목표 환경을 비교하고 전환 방안을 검토했습니다. 여기서는 검토 단계에서 맡은 업무를 소개합니다.",
       "links": [],
-      "sortDate": "2025-07"
+      "sortDate": "2025-07",
+      "outcome": "클라우드에서 사내 스토리지로 이전할 때 바꿔야 할 파일 경로, Airflow 메타데이터·로그 위치, ETL 작업 분할 기준을 정리해 후속 설계에서 검토할 항목을 남겼습니다."
     },
     {
       "slug": "data-lake-upgrade",
@@ -232,7 +237,8 @@
       ],
       "scope": "수집·정제·갱신과 건수 검증 작업에 참여했습니다. 건수 대조는 검증 항목 중 하나로 사용했습니다.",
       "links": [],
-      "sortDate": "2024-10"
+      "sortDate": "2024-10",
+      "outcome": "테이블별 갱신 방식을 구분하고 원천 데이터와 Athena 조회 건수를 대조했습니다. Airflow 작업의 성공 여부와 실제 적재 건수를 각각 확인했습니다."
     },
     {
       "slug": "manufacturing-ai-backend",
@@ -326,7 +332,8 @@
           "body": "정보 편집 화면. 로그인·저장·업로드는 권한·저장 정책 검증 전까지 비활성화."
         }
       ],
-      "sortDate": "2026"
+      "sortDate": "2026",
+      "outcome": "방문자가 공연 일정과 활동 기록을 볼 수 있는 웹사이트를 공개했습니다. 운영자 화면도 구현했으며 로그인·저장·업로드 기능은 권한 검증 전까지 비활성화했습니다."
     },
     {
       "slug": "reptilelink",
@@ -385,7 +392,8 @@
           "url": "https://reptilelink.netlify.app/"
         }
       ],
-      "sortDate": "2026"
+      "sortDate": "2026",
+      "outcome": "개체별 체중 변화와 피딩 일정을 모바일에서 확인하고 개체 프로필을 공유할 수 있는 웹 서비스를 배포했습니다."
     }
   ],
   "career": [
@@ -422,7 +430,8 @@
       "client": "제조업",
       "position": "프로",
       "sortDate": "2025-07",
-      "basis": "certificate"
+      "basis": "certificate",
+      "project": "infrastructure-transition"
     },
     {
       "period": "2024.03–2024.10",
@@ -430,7 +439,8 @@
       "client": "제조업",
       "position": "선임",
       "sortDate": "2024-10",
-      "basis": "certificate"
+      "basis": "certificate",
+      "project": "data-lake-upgrade"
     },
     {
       "period": "2023.03–2023.12",
@@ -438,7 +448,9 @@
       "client": "제조업",
       "position": "선임",
       "sortDate": "2023-12",
-      "basis": "certificate"
+      "basis": "certificate",
+      "project": "manufacturing-ai-backend",
+      "outcome": "신규 사업 부문의 AI 운영 인프라 구축과 모델 적용 확대에 참여했습니다. 현장대리인으로 일정과 이슈를 관리했습니다."
     },
     {
       "period": "2023.01–2023.02",
@@ -446,7 +458,8 @@
       "client": "공공행정",
       "position": "선임",
       "sortDate": "2023-02",
-      "basis": "certificate"
+      "basis": "certificate",
+      "outcome": "Docker 기반 분석 환경을 구축하고 NiFi로 데이터를 수집·전달하는 흐름을 설계하고 구현했습니다."
     },
     {
       "period": "2022.07–2022.12",
@@ -454,7 +467,9 @@
       "client": "제조업",
       "position": "선임",
       "sortDate": "2022-12",
-      "basis": "certificate"
+      "basis": "certificate",
+      "project": "manufacturing-ai-backend",
+      "outcome": "AI 운영 백엔드 구축에 참여하고 프로젝트 리더로서 협업 일정과 신규 인력 교육을 맡았습니다."
     },
     {
       "period": "2021.06–2022.06",
@@ -462,7 +477,9 @@
       "client": "제조업",
       "position": "사원",
       "sortDate": "2022-06",
-      "basis": "certificate"
+      "basis": "certificate",
+      "project": "manufacturing-ai-backend",
+      "outcome": "운영 중 데이터를 다시 수집하는 절차를 검토하고, 운영자가 재수집과 재처리를 요청할 수 있는 API를 제안했습니다."
     },
     {
       "period": "2021.02–2021.04",
@@ -470,7 +487,8 @@
       "client": "배터리 제조업",
       "position": "사원",
       "sortDate": "2021-04",
-      "basis": "certificate"
+      "basis": "certificate",
+      "outcome": "CSV 수집 데이터를 일별로 적재하고 임시 테이블을 정리하는 절차를 개발했습니다. 표본 데이터로 적재와 정리가 정상 동작하는지 확인했습니다."
     },
     {
       "period": "2020.07–2020.12",
@@ -478,7 +496,8 @@
       "client": "공공기관",
       "position": "사원",
       "sortDate": "2020-12",
-      "basis": "certificate"
+      "basis": "certificate",
+      "outcome": "공공기관의 빅데이터 플랫폼 구축에 참여했습니다."
     }
   ],
   "education": "컴퓨터공학 학사",

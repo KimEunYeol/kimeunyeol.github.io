@@ -63,14 +63,23 @@ function workPage(w,index){const project=publishedProjects.find(p=>p.slug===w.pr
 function careerTable(){
   const rows=profile.career.map(c=>{
     const project=profile.projects.find(p=>p.slug===c.project);
-    const description=project?`<a href="/projects/${e(project.slug)}/">${e(c.name)}</a><span class="cell-meta">${e(project.summary)}</span>`:e(c.name);
+    const description=project?`<a href="/projects/${e(project.slug)}/">${e(c.name)}</a><span class="cell-meta">${e(c.outcome??project.summary)}</span>`:e(c.name);
     return [description,e(c.period),`${e(c.client)} · ${e(c.position)}`];
   });
   return table('프로젝트 참여 경력',['프로젝트','참여 기간','분야·직급·역할'],rows);
 }
-function personalProjectsSection(){return `<section><h2>개인 제작</h2>${profile.personalProjects.map(p=>`<article class="personal-project"><h3><a href="/projects/${p.slug}/">${e(p.name)} ↗</a></h3><p>${e(p.summary)}</p><p class="small-note">${e(p.period)} · ${e(p.role)}</p></article>`).join('')}</section>`;}
+function personalProjectsSection(){return `<section><h2>개인 제작</h2>${profile.personalProjects.map(p=>`<article class="personal-project"><h3><a href="/projects/${p.slug}/">${e(p.name)} ↗</a></h3><p>${e(p.outcome)}</p><p class="small-note">${e(p.period)} · ${e(p.role)}</p></article>`).join('')}</section>`;}
 function experience(){const current=profile.projects.find(p=>p.kind==='ongoing');return document('경력','데이터 파이프라인·AI 백엔드 개발과 운송 시뮬레이션 프로젝트에 참여했습니다.',`<section><h2>현재 진행 중인 작업</h2><p><a href="/projects/${current.slug}/">${e(current.name)} ↗</a></p><p>${e(current.summary)}</p></section><section><h2>참여 프로젝트</h2>${careerTable()}<p class="small-note">기업확인 내역, 경력증명서와 업무 기록을 바탕으로 정리했습니다. 회사와 고객사 이름은 업무 분야로 표기했습니다.</p></section><section class="employment"><h2>기술경력 증빙</h2><p>${e(profile.employment.organization)} · ${e(profile.employment.role)}<br>재직 기간: ${e(profile.employment.period)}</p></section><p><a class="detail-link" href="/resume.html">이력서 보기 ↗</a></p>`);}
-function about(){return document('김은열',profile.role,`<div class="about-intro">${introductionHtml}</div><section><h2>주로 다룬 기술</h2>${table('기술 경험',['분야','기술'],[['데이터 처리','Airflow · NiFi · Hive · S3 · Glue · PySpark · Parquet · Athena'],['AI 운영 백엔드','Python · Docker · Kafka · Redis · SOAP 연계'],['플랫폼 개발','FastAPI · Pydantic · SQLite'],['운송 시뮬레이션','Python · OR-Tools · 실적 데이터 정제 · 결과 비교'],['개발환경·운영 지원','Airflow · Docker · PostgreSQL · GitLab CI/CD · Runner']])}</section>${personalProjectsSection()}<section><h2>전공·자격</h2><p>${e(profile.education)}</p><p>${profile.certificates.map(e).join(' · ')}</p></section>`,'article-page');}
+function workOutcomes(){
+  const current=profile.projects.find(p=>p.kind==='ongoing');
+  const rows=profile.career.map(c=>{
+    const project=profile.projects.find(p=>p.slug===c.project);
+    const name=project?`<a href="/projects/${e(project.slug)}/">${e(c.name)}</a>`:e(c.name);
+    return [`${name}<span class="cell-meta">${e(c.period)}</span>`,e(c.outcome??project.outcome)];
+  });
+  return `<section><h2>업무별 성과</h2><h3><a href="/projects/${e(current.slug)}/">${e(current.name)}</a></h3><p>${e(current.outcome)}</p>${table('프로젝트별 참여 기간과 성과',['프로젝트 · 참여 기간','담당 업무와 결과'],rows)}</section>`;
+}
+function about(){return document('김은열',profile.role,`<div class="about-intro">${introductionHtml}</div>${workOutcomes()}<section><h2>주로 다룬 기술</h2>${table('기술 경험',['분야','기술'],[['데이터 처리','Airflow · NiFi · Hive · S3 · Glue · PySpark · Parquet · Athena'],['AI 운영 백엔드','Python · Docker · Kafka · Redis · SOAP 연계'],['플랫폼 개발','FastAPI · Pydantic · SQLite'],['운송 시뮬레이션','Python · OR-Tools · 실적 데이터 정제 · 결과 비교'],['개발환경·운영 지원','Airflow · Docker · PostgreSQL · GitLab CI/CD · Runner']])}</section>${personalProjectsSection()}<section><h2>전공·자격</h2><p>${e(profile.education)}</p><p>${profile.certificates.map(e).join(' · ')}</p></section>`,'article-page');}
 function resume(){return document(profile.name,profile.role,`<button type="button" class="print-button js-only" data-print>인쇄 / PDF 저장</button><section><h2>소개</h2>${introductionHtml}</section><section><h2>현재 진행 중인 작업</h2><p><strong>${e(profile.projects[0].name)}</strong> · ${e(profile.projects[0].role)}</p><p>${e(profile.projects[0].summary)}</p><p>${e(profile.projects[0].scope)}</p></section><section><h2>경력</h2>${careerTable()}<p class="small-note">재직 기간: ${e(profile.employment.period)}. 참여 내용은 기업확인 내역, 경력증명서와 업무 기록을 바탕으로 정리했습니다.</p></section>${personalProjectsSection()}<section><h2>기술</h2><p>Python · FastAPI · Pydantic · Docker · Kafka · Redis · SOAP<br>Airflow · NiFi · Hive · S3 · Glue · PySpark · Parquet · Athena · SQLite<br>OR-Tools · GitLab CI/CD · GitLab Runner</p></section><section><h2>전공·자격</h2><p>${e(profile.education)} · ${profile.certificates.map(e).join(' · ')}</p></section>`,'resume-page');}
 export async function build(){
   await pruneGeneratedPages('projects',new Set(publishedProjects.map(p=>p.slug)));await pruneGeneratedPages('work',new Set(work.entries.map(w=>w.slug)));
