@@ -121,22 +121,25 @@ test('source relationships and HTML escaping remain valid',()=>{
 });
 
 test('history is newest first across project, work and career lists',()=>{
-  const expectedProjects=['data-production-platform','ai-security-management','transport-optimization','music-club','reptilelink','data-lake-environment-support','infrastructure-transition','data-lake-upgrade','manufacturing-ai-backend'];
+  const expectedProjects=['data-production-platform','ai-security-management','transport-optimization','music-club','reptilelink','data-lake-environment-support','infrastructure-transition','data-lake-upgrade','manufacturing-ai-backend','public-finance-analytics','manufacturing-process-collection','public-big-data-platform','smart-factory-mes'];
   const projectRows=[...documents.get('/projects/').matchAll(/data-project-row="([^"]+)"/g)].map(m=>m[1]);
   assert.deepEqual(projectRows,expectedProjects);
   const expectedNotes=['production-contract-boundaries','quality-evidence-validation','transport-simulation-validation','gitlab-pipeline-recovery','infrastructure-transition-review','lake-load-validation','nifi-hive-connection','model-serving-boundaries','kafka-consumer-polling'];
   const noteLinks=[...documents.get('/work/').matchAll(/<article><a href="\/work\/([^/]+)\/">/g)].map(m=>m[1]);
   assert.deepEqual(noteLinks,expectedNotes);
-  const route='/experience/';
-  const html=documents.get(route);
-  const rows=[...html.matchAll(/<tr><td data-label="프로젝트">([\s\S]*?)<\/td><td data-label="참여 기간">([^<]+)<\/td>/g)].map(m=>m[1].match(/<a[^>]*>([^<]+)<\/a>/)?.[1]??m[1]);
-  assert.deepEqual(rows,profile.career.map(c=>c.name),route);
-  assert.equal(rows.length,11);
-  assert.equal(rows[0],'AI 기반 보안솔루션 관리 업무 효율화');
-  assert.equal(rows[1],'제조 물류 운송 최적화 시뮬레이션');
-  assert.equal(rows[2],'데이터레이크 추가 운영 개발');
-  assert.ok(html.indexOf('현재 진행 중인 작업')<html.indexOf('<table'),route);
-  assert.match(html,/재직 기간: 2020\.06–재직 중/);
+  const experience=documents.get('/experience/').match(/<main[^>]*>([\s\S]*?)<\/main>/)[1];
+  assert.deepEqual([...experience.matchAll(/<h2[^>]*>([^<]+)<\/h2>/g)].map(m=>m[1]),['누리꿈소프트','아이티스코']);
+  assert.doesNotMatch(experience,/<table/);
+  for(const company of profile.employment.companies){
+    assert.ok(experience.includes(escape(company.period)));
+    assert.ok(experience.includes(escape(company.summary)));
+  }
+  for(const c of profile.career){
+    const detail=documents.get(`/projects/${c.project}/`).match(/<main[^>]*>([\s\S]*?)<\/main>/)[1];
+    for(const value of [c.name,c.period,c.employer,c.position,c.client]){
+      assert.ok(detail.includes(escape(value)),`${c.project}: ${value}`);
+    }
+  }
 });
 
 test('visitors land on the introduction and project navigation keeps its own route',()=>{
@@ -171,7 +174,7 @@ test('recent projects use company-confirmed dates and distinguish follow-up supp
     const project=profile.projects.find(p=>p.slug===row.project);
     assert.equal(row.period,project.period);
     assert.equal(row.name,project.name);
-    for(const route of ['/resume.html','/experience/','/portfolio/']){
+    for(const route of ['/resume.html','/portfolio/']){
       assert.ok(documents.get(route).includes(escape(project.summary)),route);
     }
   }
