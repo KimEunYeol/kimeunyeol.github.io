@@ -16,7 +16,7 @@ export const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<'
 const e=escape;
 const introductionHtml=profile.introduction.map(paragraph=>`<p>${e(paragraph)}</p>`).join('');
 const origin='https://kimeunyeol.github.io';
-const navItems=[['/','소개'],['/projects/','프로젝트'],['/work/','업무 기록'],['/experience/','경력']];
+const navItems=[['/','소개'],['/projects/','프로젝트'],['/experience/','경력']];
 export async function save(relative,contents){
   const target=path.resolve(root,relative);
   if(!target.startsWith(root)||!/\.(html|xml|txt)$/.test(target))throw new Error('Invalid generated output path');
@@ -38,18 +38,53 @@ const plainText=html=>html.replace(/<[^>]*>/g,' ').replace(/&amp;/g,'&').replace
 const tags=technologies=>`<ul class="tech-list">${technologies.map(t=>`<li>${e(t)}</li>`).join('')}</ul>`;
 const kindLabel=p=>p.kind==='ongoing'?'사내 개발':p.kind==='personal'?'개인 제작':'업무 프로젝트';
 const isHome=route=>route==='/'||route==='/about/';
-const resumeDownload='<a class="resume-download" href="/assets/resume.pdf" download="김은열_이력서.pdf">이력서 PDF 저장</a>';
-function navLinks(route){return navItems.filter(([href])=>!isHome(route)||href!=='/work/').map(([href,label])=>`<a href="${href}"${route===href||href==='/'&&route==='/about/'||href==='/projects/'&&route.startsWith('/projects/')?' aria-current="page"':''}>${label}</a>`).join('');}
-function sidebar(route){return `<nav class="side-navigation" aria-label="포트폴리오 메뉴"><div class="main-navigation">${navLinks(route)}</div><div class="sidebar-group"><p class="sidebar-label">프로젝트</p>${publishedProjects.map(p=>`<a href="/projects/${p.slug}/"${route===`/projects/${p.slug}/`?' aria-current="page"':''}>${e(p.name)}</a>`).join('')}</div><div class="sidebar-group"><p class="sidebar-label">주요 기술</p><p class="sidebar-stack">Python · FastAPI<br>Airflow · PySpark<br>Kafka · Docker · AWS</p></div>${isHome(route)||route==='/resume.html'?'':resumeDownload}</nav>`;}
+function navLinks(route){
+  return navItems.map(([href,label])=>{
+    const active=route===href||(href==='/'&&isHome(route));
+    const inSection=href==='/projects/'&&(route.startsWith(href)||route.startsWith('/work/'));
+    const current=active?' aria-current="page"':inSection?' aria-current="location"':'';
+    return `<a href="${href}"${current}>${label}</a>`;
+  }).join('');
+}
 export function page(title,description,body,route='/',extra=''){
-  const navigation=sidebar(route);let heading=0;
+  const styles=['site','search'];
+  if(isHome(route))styles.push('home');
+  if(route==='/projects/')styles.push('explorer');
+  const stylesheets=styles.map(name=>`<link rel="stylesheet" href="/assets/css/${name}.css?v=navigation-20261130">`).join('');
+  let heading=0;
   const outlined=body.replace(/<h2(?![^>]*\bid=)([^>]*)>/g,(all,attrs)=>`<h2${attrs} id="section-${++heading}">`);
-  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${e(title)} | ${e(profile.name)}</title><meta name="description" content="${e(description)}"><meta name="theme-color" content="#ffffff"><link rel="canonical" href="${origin}${route}"><meta property="og:type" content="website"><meta property="og:title" content="${e(title)} | ${e(profile.name)}"><meta property="og:description" content="${e(description)}"><meta property="og:url" content="${origin}${route}"><meta property="og:image" content="${origin}/assets/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${e(profile.name)} · ${e(profile.role)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${origin}/assets/og-image.png"><link rel="icon" href="/assets/favicon.svg?v=data-20261112" type="image/svg+xml"><link rel="stylesheet" href="/assets/css/site.css?v=resume-pdf-20261130"><script type="module" src="/assets/js/site.js?v=white-intro-home-20261116"></script>${extra}</head><body${route===summaryPath?' class="summary-page"':''}><a class="skip-link" href="#main">본문으로 건너뛰기</a><header class="site-header"><div class="header-inner"><button class="menu-toggle js-only" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="navigation-dialog"><span aria-hidden="true">☰</span></button><a class="wordmark" href="/">김은열 <span>/ Portfolio</span></a><button class="search-open js-only" type="button" aria-label="전체 검색 열기" aria-controls="search-dialog">검색 <span aria-hidden="true">⌕</span></button></div><nav class="mobile-navigation" aria-label="주 메뉴">${navLinks(route)}</nav></header><div class="site-layout"><aside class="left-sidebar">${navigation}</aside>${outlined}</div><footer class="site-footer"><span>${e(profile.name)} · ${e(profile.role)}</span>${isHome(route)?'':`<a href="${summaryPath}" data-portfolio-share aria-haspopup="dialog" aria-controls="portfolio-share-dialog">포트폴리오 공유</a>`}</footer><dialog id="navigation-dialog" class="navigation-dialog" aria-labelledby="navigation-title"><div class="dialog-heading"><h2 id="navigation-title">메뉴</h2><button type="button" data-close-dialog>닫기</button></div>${navigation}</dialog><dialog id="search-dialog" class="search-dialog" aria-labelledby="search-title"><div class="dialog-heading"><h2 id="search-title">전체 검색</h2><button type="button" data-close-dialog>닫기</button></div><label class="visually-hidden" for="search-input">프로젝트, 기술명 또는 업무 내용</label><input id="search-input" class="search-input" type="search" autocomplete="off" placeholder="프로젝트, 기술명 또는 업무 내용"><p class="search-status" role="status" aria-live="polite"></p><ul class="search-results"></ul></dialog>${isHome(route)?'':renderShareDialog(profile.name,origin)}</body></html>`;
+  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${e(title)} | ${e(profile.name)}</title><meta name="description" content="${e(description)}"><meta name="theme-color" content="#ffffff"><link rel="canonical" href="${origin}${route}"><meta property="og:type" content="website"><meta property="og:title" content="${e(title)} | ${e(profile.name)}"><meta property="og:description" content="${e(description)}"><meta property="og:url" content="${origin}${route}"><meta property="og:image" content="${origin}/assets/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${e(profile.name)} · ${e(profile.role)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${origin}/assets/og-image.png"><link rel="icon" href="/assets/favicon.svg?v=data-20261112" type="image/svg+xml">${stylesheets}<script type="module" src="/assets/js/site.js?v=navigation-20261130"></script>${extra}</head><body${route===summaryPath?' class="summary-page"':''}><a class="skip-link" href="#main">본문으로 건너뛰기</a><header class="site-header"><div class="header-inner"><a class="wordmark" href="/">김은열 <span>/ Portfolio</span></a><nav class="primary-nav" aria-label="주 메뉴">${navLinks(route)}</nav><button class="search-open js-only" type="button" aria-label="전체 검색 열기" aria-haspopup="dialog" aria-controls="search-dialog">검색</button></div></header><div class="site-layout">${outlined}</div><footer class="site-footer"><span>${e(profile.name)} · ${e(profile.role)}</span>${isHome(route)?'':`<a href="${summaryPath}" data-portfolio-share aria-haspopup="dialog" aria-controls="portfolio-share-dialog">포트폴리오 공유</a>`}</footer><dialog id="search-dialog" class="search-dialog" aria-labelledby="search-title"><div class="dialog-heading"><h2 id="search-title">전체 검색</h2><button type="button" data-close-dialog>닫기</button></div><label class="visually-hidden" for="search-input">프로젝트, 기술명 또는 업무 내용</label><input id="search-input" autofocus class="search-input" type="search" autocomplete="off" placeholder="프로젝트, 기술명 또는 업무 내용"><p class="search-status" role="status" aria-live="polite"></p><ul class="search-results"></ul></dialog>${isHome(route)?'':renderShareDialog(profile.name,origin)}</body></html>`;
 }
 function document(title,intro,content,extraClass=''){return `<main id="main" class="content-main ${extraClass}"><header class="page-heading"><h1>${e(title)}</h1>${intro?`<p class="lead">${e(intro)}</p>`:''}</header>${content}</main>`;}
 function table(caption,headers,rows){return `<div class="table-wrap"><table class="content-table"><caption class="visually-hidden">${e(caption)}</caption><thead><tr>${headers.map(h=>`<th scope="col">${e(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map((cell,index)=>`<td data-label="${e(headers[index])}">${cell}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;}
-function projectExplorer(){return `<section class="project-explorer" aria-label="프로젝트 목록"><div class="explorer-toolbar js-only"><div class="project-filters" role="group" aria-label="프로젝트 구분"><button type="button" data-project-filter="all" aria-pressed="true">전체</button><button type="button" data-project-filter="work" aria-pressed="false">업무</button><button type="button" data-project-filter="personal" aria-pressed="false">개인</button></div><label class="project-search"><span class="visually-hidden">프로젝트 이름 또는 기술로 검색</span><input type="search" data-project-search placeholder="프로젝트 또는 기술 검색"></label></div><div class="table-wrap"><table class="project-table"><caption class="visually-hidden">프로젝트와 사용 기술, 참여 기간</caption><thead><tr><th scope="col">프로젝트</th><th scope="col">주요 기술</th><th scope="col">기간</th></tr></thead><tbody>${publishedProjects.map((p,i)=>`<tr data-project-row="${e(p.slug)}" data-kind="${p.kind==='personal'?'personal':'work'}"${i===0?' class="is-selected"':''}><td><a href="/projects/${p.slug}/" data-project-select="${e(p.slug)}"${i===0?' aria-current="true"':''}>${e(p.name)}</a><span class="cell-meta">${kindLabel(p)} · ${e(p.role)}</span></td><td>${e(p.technologies.slice(0,3).join(' · '))}</td><td>${e(p.period)}</td></tr>`).join('')}</tbody></table><p data-project-empty class="empty-message" hidden>검색 결과가 없습니다. 다른 프로젝트명이나 기술명으로 검색해 주세요.</p></div><p class="explorer-count js-only" data-project-count aria-live="polite">${publishedProjects.length}개 프로젝트</p><div class="project-previews js-only" aria-live="polite">${publishedProjects.map((p,i)=>`<section class="project-preview" data-project-preview="${e(p.slug)}"${i?' hidden':''}><header class="preview-heading"><div><p class="eyebrow">${kindLabel(p)}</p><h2>${e(p.name)}</h2></div><a href="/projects/${p.slug}/" class="detail-link">자세히 보기 ↗</a></header><p class="preview-summary">${e(p.summary)}</p><div class="preview-columns"><div><h3>담당 업무</h3><p>${e(p.contributions[0])}</p></div><div><h3>구현·검토 내용</h3><p>${e(p.decisions[0].body)}</p></div><div><h3>진행 상태</h3><p>${e(p.scope)}</p></div></div></section>`).join('')}</div></section>`;}
-function projectsIndex(){return document('프로젝트','데이터 수집·처리와 AI 백엔드 개발, 개인 제작 프로젝트를 모았습니다.',projectExplorer(),'explorer-page');}
+function projectExplorer(){
+  const rows=publishedProjects.map((p,index)=>`
+    <tr data-project-row="${e(p.slug)}" data-kind="${p.kind==='personal'?'personal':'work'}"${index===0?' class="is-selected"':''}>
+      <td><a class="project-title-link" href="/projects/${e(p.slug)}/">${e(p.name)}</a>
+        <span class="cell-meta">${kindLabel(p)} · ${e(p.role)}</span>
+        <button class="preview-trigger js-only" type="button" data-project-select="${e(p.slug)}" aria-controls="preview-${e(p.slug)}" aria-label="${e(p.name)} 요약 보기">요약 보기</button></td>
+      <td>${e(p.technologies.slice(0,3).join(' · '))}</td><td>${e(p.period)}</td>
+    </tr>`).join('');
+  const previews=publishedProjects.map((p,index)=>`
+    <section class="project-preview" id="preview-${e(p.slug)}" data-project-preview="${e(p.slug)}"${index?' hidden':''}>
+      <header class="preview-heading"><div><p class="eyebrow">${kindLabel(p)}</p><h2 tabindex="-1">${e(p.name)}</h2></div>
+        <a href="/projects/${e(p.slug)}/" class="detail-link">자세히 보기</a></header>
+      <p class="preview-summary">${e(p.summary)}</p>
+      <div class="preview-columns"><div><h3>담당 업무</h3><p>${e(p.contributions[0])}</p></div>
+        <div><h3>구현·검토 내용</h3><p>${e(p.decisions[0].body)}</p></div>
+        <div><h3>진행 상태</h3><p>${e(p.scope)}</p></div></div>
+    </section>`).join('');
+  return `<section class="project-explorer" aria-label="프로젝트 목록">
+    <div class="explorer-toolbar js-only">
+      <div class="project-filters" role="group" aria-label="프로젝트 구분"><button type="button" data-project-filter="all" aria-pressed="true">전체</button><button type="button" data-project-filter="work" aria-pressed="false">업무</button><button type="button" data-project-filter="personal" aria-pressed="false">개인</button></div>
+      <label class="project-search"><span class="visually-hidden">프로젝트 이름 또는 기술로 검색</span><input type="search" data-project-search placeholder="프로젝트 또는 기술 검색"></label>
+    </div><div class="table-wrap"><table class="project-table"><caption class="visually-hidden">프로젝트와 사용 기술, 참여 기간</caption>
+      <thead><tr><th scope="col">프로젝트</th><th scope="col">주요 기술</th><th scope="col">기간</th></tr></thead><tbody>${rows}</tbody></table>
+      <p data-project-empty class="empty-message" hidden>검색 결과가 없습니다. 다른 프로젝트명이나 기술명으로 검색해 주세요.</p></div>
+    <p class="explorer-count js-only" data-project-count aria-live="polite">${publishedProjects.length}개 프로젝트</p>
+    <div class="project-previews js-only">${previews}</div></section>`;
+}
+function projectsIndex(){return document('프로젝트','데이터 수집·처리와 AI 백엔드 개발, 개인 제작 프로젝트를 모았습니다.',`${projectExplorer()}<p><a class="detail-link" href="/work/">프로젝트별 업무 기록 보기 →</a></p>`,'explorer-page');}
 const flows={production:[['명세','등록'],['실행','가상 데이터'],['품질 검사','실패·누락 확인'],['증거','이력 조회']],serving:[['원천 수집','SOAP'],['데이터 전달','Kafka'],['전처리·추론','모델별 컨테이너'],['결과·이력','Redis / S3']],lake:[['원천 수집','Airflow'],['원본 보관','S3 / CSV'],['정제·갱신','Glue / PySpark'],['조회·검증','Parquet / Athena']]};
 flows.security=[['수집 원천','테이블 추가'],['수집 작업','DAG 갱신'],['분류 기준','대상별 카테고리'],['관리 업무','AI 에이전트']];
 flows.simulation=[['입력 정리','실적 데이터·CBM'],['제약조건','용량·시간·거리'],['모델링','Python / OR-Tools'],['결과 비교','AS-IS / TO-BE']];
@@ -71,24 +106,59 @@ function careerTable(){
   return table('프로젝트 참여 경력',['프로젝트','참여 기간','분야·직급·역할'],rows);
 }
 function personalProjectsSection(){return `<section><h2>개인 제작</h2>${profile.personalProjects.map(p=>`<article class="personal-project"><h3><a href="/projects/${p.slug}/">${e(p.name)} ↗</a></h3><p>${e(p.outcome)}</p><p class="small-note">${e(p.period)} · ${e(p.role)}</p></article>`).join('')}</section>`;}
-function experience(){const current=profile.projects.find(p=>p.kind==='ongoing');return document('경력','데이터 파이프라인·AI 백엔드 개발과 운송 시뮬레이션 프로젝트에 참여했습니다.',`<section><h2>현재 진행 중인 작업</h2><p><a href="/projects/${current.slug}/">${e(current.name)} ↗</a></p><p>${e(current.summary)}</p></section><section><h2>참여 프로젝트</h2>${careerTable()}<p class="small-note">기업확인 내역, 경력증명서와 업무 기록을 바탕으로 정리했습니다. 회사와 고객사 이름은 업무 분야로 표기했습니다.</p></section><section class="employment"><h2>기술경력 증빙</h2><p>${e(profile.employment.organization)} · ${e(profile.employment.role)}<br>재직 기간: ${e(profile.employment.period)}</p></section><p>${resumeDownload}</p>`);}
+function experience(){const current=profile.projects.find(p=>p.kind==='ongoing');return document('경력','데이터 파이프라인·AI 백엔드 개발과 운송 시뮬레이션 프로젝트에 참여했습니다.',`<section><h2>현재 진행 중인 작업</h2><p><a href="/projects/${current.slug}/">${e(current.name)} ↗</a></p><p>${e(current.summary)}</p></section><section><h2>참여 프로젝트</h2>${careerTable()}<p class="small-note">기업확인 내역, 경력증명서와 업무 기록을 바탕으로 정리했습니다. 회사와 고객사 이름은 업무 분야로 표기했습니다.</p></section><section class="employment"><h2>기술경력 증빙</h2><p>${e(profile.employment.organization)} · ${e(profile.employment.role)}<br>재직 기간: ${e(profile.employment.period)}</p></section>`);}
 function workOutcomes(){
-  const current=profile.projects.find(p=>p.kind==='ongoing');
-  const rows=profile.career.map(c=>{
-    const project=profile.projects.find(p=>p.slug===c.project);
-    const name=project?`<a href="/projects/${e(project.slug)}/">${e(c.name)}</a>`:e(c.name);
-    return [`${name}<span class="cell-meta">${e(c.period)}</span>`,e(c.outcome??project.outcome)];
-  });
-  return `<section><h2>업무별 성과</h2><h3><a href="/projects/${e(current.slug)}/">${e(current.name)}</a></h3><p>${e(current.outcome)}</p>${table('프로젝트별 참여 기간과 성과',['프로젝트 · 참여 기간','담당 업무와 결과'],rows)}</section>`;
+  const current = profile.projects.find(project => project.kind === 'ongoing');
+  const linkedProjects = new Set();
+  const renderCareer = entry => {
+    const project = profile.projects.find(project => project.slug === entry.project);
+    const firstLink = project && !linkedProjects.has(project.slug);
+    if (project) linkedProjects.add(project.slug);
+    const title = firstLink
+      ? `<a href="/projects/${e(project.slug)}/">${e(entry.name)}</a>`
+      : e(entry.name);
+    return `<li><div><h3>${title}</h3><p class="home-period">${e(entry.period)}</p></div><p>${e(entry.outcome ?? project?.outcome ?? project?.summary ?? '')}</p></li>`;
+  };
+  const recent = profile.career.slice(0, 3).map(renderCareer).join('');
+  const earlier = profile.career.slice(3).map(renderCareer).join('');
+  return `<section class="home-outcomes">
+    <h2>업무별 성과</h2>
+    <ul class="home-case-list">${recent}</ul>
+    ${earlier ? `<details class="home-history"><summary>이전 프로젝트 ${profile.career.length - 3}건</summary><ul class="home-case-list">${earlier}</ul></details>` : ''}
+  </section>
+  <section class="home-current">
+    <h2>현재 진행 중인 작업</h2>
+    <h3><a href="/projects/${e(current.slug)}/">${e(current.name)}</a></h3>
+    <p>${e(current.outcome)}</p>
+  </section>`;
 }
-function about(){return document('김은열',profile.role,`<div class="about-intro">${introductionHtml}<p>${resumeDownload}</p></div>${workOutcomes()}<section><h2>주로 다룬 기술</h2>${table('기술 경험',['분야','기술'],[['데이터 처리','Airflow · NiFi · Hive · S3 · Glue · PySpark · Parquet · Athena'],['AI 운영 백엔드','Python · Docker · Kafka · Redis · SOAP 연계'],['플랫폼 개발','FastAPI · Pydantic · SQLite'],['운송 시뮬레이션','Python · OR-Tools · 실적 데이터 정제 · 결과 비교'],['개발환경·운영 지원','Airflow · Docker · PostgreSQL · GitLab CI/CD · Runner']])}</section>${personalProjectsSection()}<section><h2>전공·자격</h2><p>${e(profile.education)}</p><p>${profile.certificates.map(e).join(' · ')}</p></section>`,'article-page');}
+
+function about(){
+  const [lead, ...background] = profile.introduction;
+  const skills = [
+    ['데이터 처리', 'Airflow · NiFi · Hive · S3 · Glue · PySpark · Parquet · Athena'],
+    ['AI 운영 백엔드', 'Python · Docker · Kafka · Redis · SOAP 연계'],
+    ['플랫폼 개발', 'FastAPI · Pydantic · SQLite'],
+    ['운송 시뮬레이션', 'Python · OR-Tools · 실적 데이터 정제 · 결과 비교'],
+    ['개발환경·운영 지원', 'Airflow · Docker · PostgreSQL · GitLab CI/CD · Runner']
+  ];
+  return document(profile.name, profile.role, `
+    <div class="about-intro">
+      <p>${e(lead)}</p>
+      ${background.length ? `<details><summary>일하는 방식과 관심 분야</summary>${background.map(text => `<p>${e(text)}</p>`).join('')}</details>` : ''}
+    </div>
+    ${workOutcomes()}
+    <section><h2>주로 다룬 기술</h2><dl class="home-skills">${skills.map(([area, stack]) => `<div><dt>${e(area)}</dt><dd>${e(stack)}</dd></div>`).join('')}</dl></section>
+    ${personalProjectsSection()}
+    <section><h2>전공·자격</h2><p>${e(profile.education)} · ${profile.certificates.map(e).join(' · ')}</p></section>`, 'article-page home-page');
+}
 function resume(){
   const recent=profile.career.slice(0,3).map(row=>{
     const project=profile.projects.find(p=>p.slug===row.project);
     return `<article><h3>${e(project.name)}</h3><p class="resume-meta">${e(row.period)} · ${e(project.role)}</p><p>${e(project.summary)}</p></article>`;
   }).join('');
   const current=profile.projects.find(p=>p.kind==='ongoing');
-  return document(profile.name,profile.role,`<p class="resume-actions">${resumeDownload}</p>
+  return document(profile.name,profile.role,`
     <section><h2>경력 요약</h2><p class="resume-meta">${e(profile.employment.period)} · ${e(profile.employment.role)}</p><p>공공·제조 분야에서 데이터 수집·정제 파이프라인과 AI 운영 백엔드를 개발했습니다. 제조 데이터레이크의 적재 결과를 검증하고 물류 배차 시뮬레이션과 보안 데이터 수집 업무를 맡았습니다.</p></section>
     <section><h2>최근 프로젝트</h2>${recent}</section>
     <section><h2>현재 개발 중인 플랫폼</h2><h3>${e(current.name)}</h3><p>${e(current.outcome)}</p></section>

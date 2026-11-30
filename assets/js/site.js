@@ -1,30 +1,20 @@
 import { configurePortfolioSharing } from './share.js?v=white-share-20261113';
-import { documents } from './search-data.js?v=white-intro-home-20261116';
+import { documents } from './search-data.js?v=navigation-20261130';
 
 document.documentElement.classList.add('js');
 configurePortfolioSharing();
-const menuButton = document.querySelector('.menu-toggle');
-const navigationDialog = document.querySelector('#navigation-dialog');
 const searchButton = document.querySelector('.search-open');
 const searchDialog = document.querySelector('#search-dialog');
 const searchInput = document.querySelector('#search-input');
 const searchResults = document.querySelector('.search-results');
 const searchStatus = document.querySelector('.search-status');
 
-menuButton.addEventListener('click', () => {
-  navigationDialog.showModal();
-  menuButton.setAttribute('aria-expanded', 'true');
-});
-navigationDialog.addEventListener('close', () => menuButton.setAttribute('aria-expanded', 'false'));
-navigationDialog.addEventListener('click', event => {
-  if (event.target.closest('a')) navigationDialog.close();
-});
 document.querySelectorAll('[data-close-dialog]').forEach(button => {
   button.addEventListener('click', () => button.closest('dialog').close());
 });
 document.querySelectorAll('dialog').forEach(dialog => {
   dialog.addEventListener('keydown', event => {
-    if (event.key === 'Escape') {
+    if (event.key === 'Escape' && !event.isComposing) {
       event.preventDefault();
       dialog.close();
     }
@@ -37,14 +27,31 @@ document.querySelectorAll('dialog').forEach(dialog => {
 });
 
 const normalize = value => value.normalize('NFKC').toLocaleLowerCase('ko').trim();
-const index = documents.map(document => ({ ...document, titleText: normalize(document.title), searchable: normalize(`${document.title} ${document.summary} ${document.text}`) }));
+// /about/ is an alternate URL for the homepage.
+const index = documents.filter(item => item.url !== '/about/').map(item => ({
+  ...item,
+  titleText: normalize(item.title),
+  summaryText: normalize(item.summary),
+  searchable: normalize(`${item.title} ${item.summary} ${item.text}`)
+}));
+
 function renderSearch() {
-  const terms = normalize(searchInput.value).split(/\s+/).filter(Boolean);
+  const query = normalize(searchInput.value);
+  if (!query) {
+    searchResults.replaceChildren();
+    searchStatus.textContent = '검색 예시 · Airflow, 데이터레이크, 물류';
+    return;
+  }
+  const terms = query.split(/\s+/);
   const matches = index.filter(item => terms.every(term => item.searchable.includes(term)))
-    .map(item => ({ item, score: terms.reduce((sum, term) => sum + (item.titleText.includes(term) ? 10 : 1), 0) }))
-    .sort((a, b) => b.score - a.score);
+    .map(item => ({
+      item,
+      titleHits: terms.filter(term => item.titleText.includes(term)).length,
+      summaryHits: terms.filter(term => item.summaryText.includes(term)).length
+    }))
+    .sort((a, b) => b.titleHits - a.titleHits || b.summaryHits - a.summaryHits);
   const fragment = document.createDocumentFragment();
-  for (const { item } of matches.slice(0, 12)) {
+  for (const { item } of matches) {
     const row = document.createElement('li');
     const link = document.createElement('a');
     const title = document.createElement('strong');
@@ -57,16 +64,20 @@ function renderSearch() {
     fragment.append(row);
   }
   searchResults.replaceChildren(fragment);
-  searchStatus.textContent = !terms.length ? '프로젝트, 기술명과 업무 내용으로 검색할 수 있습니다.'
-    : matches.length ? `${matches.length}개 문서를 찾았습니다.${matches.length > 12 ? ' 상위 12개를 표시합니다.' : ''}`
-      : '일치하는 문서가 없습니다. 다른 검색어를 입력해보세요.';
+  searchResults.scrollTop = 0;
+  searchStatus.textContent = matches.length ? `검색 결과 ${matches.length}건`
+    : '일치하는 문서가 없습니다. 다른 검색어를 입력해 보세요.';
 }
 searchButton.addEventListener('click', () => {
   searchDialog.showModal();
   renderSearch();
   searchInput.focus();
+  searchInput.select();
 });
-searchInput.addEventListener('input', renderSearch);
+searchInput.addEventListener('input', event => {
+  if (!event.isComposing) renderSearch();
+});
+searchInput.addEventListener('compositionend', renderSearch);
 searchResults.addEventListener('click', event => { if (event.target.closest('a')) searchDialog.close(); });
 
 const explorer = document.querySelector('.project-explorer');
@@ -90,9 +101,6 @@ if (explorer) {
     rows.forEach(row => {
       const active = row.dataset.projectRow === slug;
       row.classList.toggle('is-selected', active);
-      const link = row.querySelector('[data-project-select]');
-      if (active) link.setAttribute('aria-current', 'true');
-      else link.removeAttribute('aria-current');
     });
     previews.forEach(preview => preview.hidden = preview.dataset.projectPreview !== slug);
   }
@@ -109,11 +117,11 @@ if (explorer) {
     previewContainer.hidden = visible.length === 0;
     if (visible.length && !visible.some(row => row.dataset.projectRow === selected)) selectProject(visible[0].dataset.projectRow);
   }
-  explorer.querySelectorAll('[data-project-select]').forEach(link => {
-    link.addEventListener('click', event => {
-      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-      event.preventDefault();
-      selectProject(link.dataset.projectSelect);
+  explorer.querySelectorAll('[data-project-select]').forEach(button => {
+    button.addEventListener('click', () => {
+      selectProject(button.dataset.projectSelect);
+      const preview = document.getElementById(button.getAttribute('aria-controls'));
+      preview.querySelector('h2').focus();
     });
   });
   filterButtons.forEach(button => button.addEventListener('click', () => {

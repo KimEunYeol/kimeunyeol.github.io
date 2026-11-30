@@ -1,0 +1,27 @@
+.project-explorer .project-title-link {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+
+.project-explorer .preview-trigger {
+  margin-top: 0.35rem;
+  padding: 0.2rem 0.45rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--ink);
+  background: var(--paper);
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.project-explorer .preview-heading h2 {
+  scroll-margin-block-start: 5rem;
+}
+
+@media (pointer: coarse) {
+  .project-explorer .preview-trigger {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

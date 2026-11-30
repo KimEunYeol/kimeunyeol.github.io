@@ -61,7 +61,7 @@ test('personal project pages use their own content across the site',()=>{
   const reptile=documents.get('/projects/reptilelink/');
   assert.match(reptile,/랩타일링크 제작 내용/);
   assert.doesNotMatch(reptile,/caption[^>]*>음악동아리 제작 내용/);
-  for(const route of ['/','/projects/','/about/','/resume.html']){
+  for(const route of ['/','/projects/','/about/']){
     assert.match(documents.get(route),/href="\/projects\/reptilelink\/"/);
   }
   assert.match(reptile,/href="https:\/\/reptilelink\.netlify\.app\/"/);
@@ -145,12 +145,12 @@ test('visitors land on the introduction and project navigation keeps its own rou
   for(const paragraph of profile.introduction)assert.ok(main(documents.get('/')).includes(escape(paragraph)));
   assert.doesNotMatch(main(documents.get('/')),/data-project-row/);
   assert.equal(searchDocuments.find(item=>item.url==='/').title,'소개');
-  const expected=[['/','소개'],['/projects/','프로젝트'],['/work/','업무 기록'],['/experience/','경력']];
+  const expected=[['/','소개'],['/projects/','프로젝트'],['/experience/','경력']];
   for(const [route,html]of documents){
-    const menu=html.match(/<div class="main-navigation">([\s\S]*?)<\/div>/)[1];
-    assert.deepEqual([...menu.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map(m=>[m[1],m[2]]),route==='/'||route==='/about/'?expected.filter(([href])=>href!=='/work/'):expected,route);
+    const menu=html.match(/<nav class="primary-nav"[^>]*>([\s\S]*?)<\/nav>/)[1];
+    assert.deepEqual([...menu.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map(m=>[m[1],m[2]]),expected,route);
     if(route==='/'||route==='/about/')assert.match(menu,/<a href="\/" aria-current="page">소개<\/a>/);
-    if(route.startsWith('/projects/'))assert.match(menu,/<a href="\/projects\/" aria-current="page">프로젝트<\/a>/);
+    if(route.startsWith('/projects/'))assert.match(menu,/<a href="\/projects\/" aria-current="(?:page|location)">프로젝트<\/a>/);
   }
   for(const project of publishedProjects)assert.match(documents.get(`/projects/${project.slug}/`),/href="\/projects\/">프로젝트 목록<\/a>/);
 });
@@ -251,15 +251,14 @@ test('one-page portfolio preserves approved project facts and detail links',()=>
   }
   assert.ok(main.includes(escape(profile.projects.find(p=>p.kind==='ongoing').scope)));
   assert.ok(main.includes(escape(profile.personalProjects.find(p=>p.slug==='music-club').scope)));
-  assert.match(main,/href="\/assets\/resume\.pdf" download=/);
+
 });
 
-test('resume has a direct PDF download and summarizes the three latest engagements',async()=>{
+test('site keeps the one-page resume but offers no PDF download action',async()=>{
   const pdf=await readFile(path.join(root,'assets/resume.pdf'));
   assert.equal(pdf.subarray(0,5).toString(),'%PDF-');
-  for(const route of ['/','/resume.html']){
-    const main=documents.get(route).match(/<main[^>]*>([\s\S]*?)<\/main>/)[1];
-    assert.equal([...main.matchAll(/href="\/assets\/resume\.pdf" download=/g)].length,1);
+  for(const [route,html] of documents){
+    assert.doesNotMatch(html,/href="[^"]*resume\.pdf|이력서 PDF 저장/,route);
   }
   const resume=documents.get('/resume.html').match(/<main[^>]*>([\s\S]*?)<\/main>/)[1];
   assert.equal([...resume.matchAll(/<article>/g)].length,3);
