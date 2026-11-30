@@ -6,6 +6,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node --test tests/site.test.mjs tests/share.test.mjs",
+    "resume:pdf": "node scripts/build.mjs && python3 scripts/resume_pdf.py",
     "preview": "node scripts/preview.mjs"
   },
   "engines": {

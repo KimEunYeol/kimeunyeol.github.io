@@ -68,7 +68,6 @@ searchButton.addEventListener('click', () => {
 });
 searchInput.addEventListener('input', renderSearch);
 searchResults.addEventListener('click', event => { if (event.target.closest('a')) searchDialog.close(); });
-document.querySelector('[data-print]')?.addEventListener('click', () => window.print());
 
 const explorer = document.querySelector('.project-explorer');
 if (explorer) {

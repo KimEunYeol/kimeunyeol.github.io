@@ -120,24 +120,23 @@ test('source relationships and HTML escaping remain valid',()=>{
   assert.equal(escape('<img src=x onerror="alert(1)">'),'&lt;img src=x onerror=&quot;alert(1)&quot;&gt;');
 });
 
-test('history is newest first across generated lists and resume',()=>{
+test('history is newest first across project, work and career lists',()=>{
   const expectedProjects=['data-production-platform','ai-security-management','transport-optimization','music-club','reptilelink','data-lake-environment-support','infrastructure-transition','data-lake-upgrade','manufacturing-ai-backend'];
   const projectRows=[...documents.get('/projects/').matchAll(/data-project-row="([^"]+)"/g)].map(m=>m[1]);
   assert.deepEqual(projectRows,expectedProjects);
   const expectedNotes=['production-contract-boundaries','quality-evidence-validation','transport-simulation-validation','gitlab-pipeline-recovery','infrastructure-transition-review','lake-load-validation','nifi-hive-connection','model-serving-boundaries','kafka-consumer-polling'];
   const noteLinks=[...documents.get('/work/').matchAll(/<article><a href="\/work\/([^/]+)\/">/g)].map(m=>m[1]);
   assert.deepEqual(noteLinks,expectedNotes);
-  for(const route of ['/experience/','/resume.html']){
-    const html=documents.get(route);
-    const rows=[...html.matchAll(/<tr><td data-label="프로젝트">([\s\S]*?)<\/td><td data-label="참여 기간">([^<]+)<\/td>/g)].map(m=>m[1].match(/<a[^>]*>([^<]+)<\/a>/)?.[1]??m[1]);
-    assert.deepEqual(rows,profile.career.map(c=>c.name),route);
-    assert.equal(rows.length,11);
-    assert.equal(rows[0],'AI 기반 보안솔루션 관리 업무 효율화');
-    assert.equal(rows[1],'제조 물류 운송 최적화 시뮬레이션');
-    assert.equal(rows[2],'데이터레이크 추가 운영 개발');
-    assert.ok(html.indexOf('현재 진행 중인 작업')<html.indexOf('<table'),route);
-    assert.match(html,/재직 기간: 2020\.06–재직 중/);
-  }
+  const route='/experience/';
+  const html=documents.get(route);
+  const rows=[...html.matchAll(/<tr><td data-label="프로젝트">([\s\S]*?)<\/td><td data-label="참여 기간">([^<]+)<\/td>/g)].map(m=>m[1].match(/<a[^>]*>([^<]+)<\/a>/)?.[1]??m[1]);
+  assert.deepEqual(rows,profile.career.map(c=>c.name),route);
+  assert.equal(rows.length,11);
+  assert.equal(rows[0],'AI 기반 보안솔루션 관리 업무 효율화');
+  assert.equal(rows[1],'제조 물류 운송 최적화 시뮬레이션');
+  assert.equal(rows[2],'데이터레이크 추가 운영 개발');
+  assert.ok(html.indexOf('현재 진행 중인 작업')<html.indexOf('<table'),route);
+  assert.match(html,/재직 기간: 2020\.06–재직 중/);
 });
 
 test('visitors land on the introduction and project navigation keeps its own route',()=>{
@@ -149,7 +148,7 @@ test('visitors land on the introduction and project navigation keeps its own rou
   const expected=[['/','소개'],['/projects/','프로젝트'],['/work/','업무 기록'],['/experience/','경력']];
   for(const [route,html]of documents){
     const menu=html.match(/<div class="main-navigation">([\s\S]*?)<\/div>/)[1];
-    assert.deepEqual([...menu.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map(m=>[m[1],m[2]]),expected,route);
+    assert.deepEqual([...menu.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)<\/a>/g)].map(m=>[m[1],m[2]]),route==='/'||route==='/about/'?expected.filter(([href])=>href!=='/work/'):expected,route);
     if(route==='/'||route==='/about/')assert.match(menu,/<a href="\/" aria-current="page">소개<\/a>/);
     if(route.startsWith('/projects/'))assert.match(menu,/<a href="\/projects\/" aria-current="page">프로젝트<\/a>/);
   }
@@ -225,10 +224,14 @@ test('every page advertises the 1200x630 share image',async()=>{
   }
 });
 
-test('footer sharing always targets the public one-page portfolio',()=>{
+test('footer sharing on detail pages targets the public one-page portfolio',()=>{
   const target='https://kimeunyeol.github.io/portfolio/';
   for(const [route,html]of documents){
     const footer=html.match(/<footer[^>]*>([\s\S]*?)<\/footer>/)[1];
+    if(route==='/'||route==='/about/'){
+      assert.doesNotMatch(html,/href="\/(?:portfolio\/|work\/|resume\.html)"/);
+      continue;
+    }
     assert.match(footer,/href="\/portfolio\/" data-portfolio-share/);
     assert.doesNotMatch(footer,/href="\/resume\.html"/);
     assert.ok(html.includes(`readonly value="${target}"`),route);
@@ -248,5 +251,18 @@ test('one-page portfolio preserves approved project facts and detail links',()=>
   }
   assert.ok(main.includes(escape(profile.projects.find(p=>p.kind==='ongoing').scope)));
   assert.ok(main.includes(escape(profile.personalProjects.find(p=>p.slug==='music-club').scope)));
-  assert.match(main,/href="\/resume\.html"/);
+  assert.match(main,/href="\/assets\/resume\.pdf" download=/);
+});
+
+test('resume has a direct PDF download and summarizes the three latest engagements',async()=>{
+  const pdf=await readFile(path.join(root,'assets/resume.pdf'));
+  assert.equal(pdf.subarray(0,5).toString(),'%PDF-');
+  for(const route of ['/','/resume.html']){
+    const main=documents.get(route).match(/<main[^>]*>([\s\S]*?)<\/main>/)[1];
+    assert.equal([...main.matchAll(/href="\/assets\/resume\.pdf" download=/g)].length,1);
+  }
+  const resume=documents.get('/resume.html').match(/<main[^>]*>([\s\S]*?)<\/main>/)[1];
+  assert.equal([...resume.matchAll(/<article>/g)].length,3);
+  for(const role of profile.career.slice(0,3))assert.ok(resume.includes(escape(role.period)));
+  assert.ok(resume.includes(escape(profile.education)));
 });
