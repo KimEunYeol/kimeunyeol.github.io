@@ -121,7 +121,7 @@ test('source relationships and HTML escaping remain valid',()=>{
 });
 
 test('history is newest first across generated lists and resume',()=>{
-  const expectedProjects=['data-production-platform','transport-optimization','data-lake-environment-support','music-club','reptilelink','infrastructure-transition','data-lake-upgrade','manufacturing-ai-backend'];
+  const expectedProjects=['data-production-platform','ai-security-management','transport-optimization','music-club','reptilelink','data-lake-environment-support','infrastructure-transition','data-lake-upgrade','manufacturing-ai-backend'];
   const projectRows=[...documents.get('/projects/').matchAll(/data-project-row="([^"]+)"/g)].map(m=>m[1]);
   assert.deepEqual(projectRows,expectedProjects);
   const expectedNotes=['production-contract-boundaries','quality-evidence-validation','transport-simulation-validation','gitlab-pipeline-recovery','infrastructure-transition-review','lake-load-validation','nifi-hive-connection','model-serving-boundaries','kafka-consumer-polling'];
@@ -129,11 +129,12 @@ test('history is newest first across generated lists and resume',()=>{
   assert.deepEqual(noteLinks,expectedNotes);
   for(const route of ['/experience/','/resume.html']){
     const html=documents.get(route);
-    const rows=[...html.matchAll(/<tr><td data-label="프로젝트">([^<]+)<\/td><td data-label="참여 기간">([^<]+)<\/td>/g)].map(m=>m[1]);
+    const rows=[...html.matchAll(/<tr><td data-label="프로젝트">([\s\S]*?)<\/td><td data-label="참여 기간">([^<]+)<\/td>/g)].map(m=>m[1].match(/<a[^>]*>([^<]+)<\/a>/)?.[1]??m[1]);
     assert.deepEqual(rows,profile.career.map(c=>c.name),route);
-    assert.equal(rows.length,10);
-    assert.equal(rows[0],'제조 물류 운송 최적화 시뮬레이션');
-    assert.equal(rows[1],'데이터레이크 개발환경 검토·기술 지원');
+    assert.equal(rows.length,11);
+    assert.equal(rows[0],'AI 기반 보안솔루션 관리 업무 효율화');
+    assert.equal(rows[1],'제조 물류 운송 최적화 시뮬레이션');
+    assert.equal(rows[2],'데이터레이크 추가 운영 개발');
     assert.ok(html.indexOf('현재 진행 중인 작업')<html.indexOf('<table'),route);
     assert.match(html,/재직 기간: 2020\.06–재직 중/);
   }
@@ -163,15 +164,24 @@ test('partial dates retain their precision and equal dates keep their order',()=
   assert.throws(()=>newestFirst([{slug:'undated'}]),/chronology date/);
 });
 
-test('employment stays current while mail based additions describe performed work',()=>{
+test('recent projects use company-confirmed dates and distinguish follow-up support',()=>{
   assert.equal(profile.employment.period,'2020.06–재직 중');
-  assert.equal(profile.career.filter(c=>c.basis==='mail').length,2);
+  const recent=profile.career.filter(c=>c.basis==='company-confirmed');
+  assert.deepEqual(recent.map(c=>c.period),['2026.09.07–2026.10.30','2026.07.06–2026.09.04','2025.12.01–2025.12.31']);
+  for(const row of recent){
+    const project=profile.projects.find(p=>p.slug===row.project);
+    assert.equal(row.period,project.period);
+    assert.equal(row.name,project.name);
+    for(const route of ['/resume.html','/experience/','/portfolio/']){
+      assert.ok(documents.get(route).includes(escape(project.summary)),route);
+    }
+  }
   const transport=documents.get('/projects/transport-optimization/');
   const support=documents.get('/projects/data-lake-environment-support/');
   assert.match(transport,/2026\.07/);
   assert.match(transport,/OR-Tools/);
   assert.match(transport,/AS-IS/);
-  assert.match(support,/2025\.12–2026\.01/);
+  assert.match(support,/2026년 1월에는 후속 기술지원/);
   assert.match(support,/구축안/);
   assert.match(support,/Runner/);
   const articleText=[transport,support].map(html=>html.match(/<main[^>]*>([\s\S]*?)<\/main>/)[1].replace(/<[^>]*>/g,' ')).join(' ');
