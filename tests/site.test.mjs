@@ -121,7 +121,7 @@ test('source relationships and HTML escaping remain valid',()=>{
 });
 
 test('history is newest first across project, work and career lists',()=>{
-  const expectedProjects=['data-production-platform','ai-security-management','transport-optimization','music-club','reptilelink','data-lake-environment-support','infrastructure-transition','data-lake-upgrade','manufacturing-ai-backend','public-finance-analytics','manufacturing-process-collection','public-big-data-platform','smart-factory-mes'];
+  const expectedProjects=['data-production-platform','ai-security-management','transport-optimization','internal-workflow-automation','music-club','reptilelink','data-lake-environment-support','infrastructure-transition','data-lake-upgrade','manufacturing-ai-backend','public-finance-analytics','manufacturing-process-collection','public-big-data-platform','smart-factory-mes'];
   const projectRows=[...documents.get('/projects/').matchAll(/data-project-row="([^"]+)"/g)].map(m=>m[1]);
   assert.deepEqual(projectRows,expectedProjects);
   const expectedNotes=['production-contract-boundaries','quality-evidence-validation','transport-simulation-validation','gitlab-pipeline-recovery','infrastructure-transition-review','lake-load-validation','nifi-hive-connection','model-serving-boundaries','kafka-consumer-polling'];
@@ -265,6 +265,6 @@ test('site keeps the one-page resume but offers no PDF download action',async()=
   }
   const resume=documents.get('/resume.html').match(/<main[^>]*>([\s\S]*?)<\/main>/)[1];
   assert.equal([...resume.matchAll(/<article>/g)].length,3);
-  for(const role of profile.career.slice(0,3))assert.ok(resume.includes(escape(role.period)));
+  for(const role of profile.career.filter(c=>c.basis==='company-confirmed').slice(0,3))assert.ok(resume.includes(escape(role.period)));
   assert.ok(resume.includes(escape(profile.education)));
 });
