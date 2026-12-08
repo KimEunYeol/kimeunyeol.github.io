@@ -167,7 +167,7 @@ test('partial dates retain their precision and equal dates keep their order',()=
 });
 
 test('recent projects use company-confirmed dates and distinguish follow-up support',()=>{
-  assert.equal(profile.employment.period,'2020.06–재직 중');
+  assert.equal(profile.employment.period,'2020.06–2026.11');
   const recent=profile.career.filter(c=>c.basis==='company-confirmed');
   assert.deepEqual(recent.map(c=>c.period),['2026.09.07–2026.10.30','2026.07.06–2026.09.04','2025.12.01–2025.12.31']);
   for(const row of recent){
