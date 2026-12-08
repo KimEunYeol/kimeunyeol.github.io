@@ -96,12 +96,14 @@ if (explorer) {
   }));
   let category = 'all';
   let selected = rows[0]?.dataset.projectRow;
+  const triggers = [...explorer.querySelectorAll('[data-project-select]')];
   function selectProject(slug) {
     selected = slug;
     rows.forEach(row => {
       const active = row.dataset.projectRow === slug;
       row.classList.toggle('is-selected', active);
     });
+    triggers.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.projectSelect === slug)));
     previews.forEach(preview => preview.hidden = preview.dataset.projectPreview !== slug);
   }
   function filterProjects() {
@@ -117,7 +119,7 @@ if (explorer) {
     previewContainer.hidden = visible.length === 0;
     if (visible.length && !visible.some(row => row.dataset.projectRow === selected)) selectProject(visible[0].dataset.projectRow);
   }
-  explorer.querySelectorAll('[data-project-select]').forEach(button => {
+  triggers.forEach(button => {
     button.addEventListener('click', () => {
       selectProject(button.dataset.projectSelect);
       const preview = document.getElementById(button.getAttribute('aria-controls'));
