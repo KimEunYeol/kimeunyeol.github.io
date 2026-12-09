@@ -83,29 +83,16 @@ searchResults.addEventListener('click', event => { if (event.target.closest('a')
 const explorer = document.querySelector('.project-explorer');
 if (explorer) {
   const rows = [...explorer.querySelectorAll('[data-project-row]')];
-  const previews = [...explorer.querySelectorAll('[data-project-preview]')];
   const filterButtons = [...explorer.querySelectorAll('[data-project-filter]')];
   const projectSearch = explorer.querySelector('[data-project-search]');
   const count = explorer.querySelector('[data-project-count]');
   const empty = explorer.querySelector('[data-project-empty]');
-  const previewContainer = explorer.querySelector('.project-previews');
   const projectIndex = new Map(rows.map(row => {
     const slug = row.dataset.projectRow;
     const entry = documents.find(item => item.url === `/projects/${slug}/`);
     return [slug, normalize(`${row.textContent} ${entry?.text || ''}`)];
   }));
   let category = 'all';
-  let selected = rows[0]?.dataset.projectRow;
-  const triggers = [...explorer.querySelectorAll('[data-project-select]')];
-  function selectProject(slug) {
-    selected = slug;
-    rows.forEach(row => {
-      const active = row.dataset.projectRow === slug;
-      row.classList.toggle('is-selected', active);
-    });
-    triggers.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.projectSelect === slug)));
-    previews.forEach(preview => preview.hidden = preview.dataset.projectPreview !== slug);
-  }
   function filterProjects() {
     const terms = normalize(projectSearch.value).split(/\s+/).filter(Boolean);
     const visible = rows.filter(row => {
@@ -116,16 +103,7 @@ if (explorer) {
     });
     count.textContent = `${visible.length}개 프로젝트`;
     empty.hidden = visible.length > 0;
-    previewContainer.hidden = visible.length === 0;
-    if (visible.length && !visible.some(row => row.dataset.projectRow === selected)) selectProject(visible[0].dataset.projectRow);
   }
-  triggers.forEach(button => {
-    button.addEventListener('click', () => {
-      selectProject(button.dataset.projectSelect);
-      const preview = document.getElementById(button.getAttribute('aria-controls'));
-      preview.querySelector('h2').focus();
-    });
-  });
   filterButtons.forEach(button => button.addEventListener('click', () => {
     category = button.dataset.projectFilter;
     filterButtons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));

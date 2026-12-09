@@ -191,6 +191,22 @@ test('recent projects use company-confirmed dates and distinguish follow-up supp
   assert.match(documents.get('/work/gitlab-pipeline-recovery/'),/2026\.01\.15/);
 });
 
+test('projects page lists every project with a direct detail link and working filters',()=>{
+  const html=documents.get('/projects/');
+  assert.doesNotMatch(html,/data-project-preview|preview-trigger|project-previews|요약 보기/);
+  assert.match(html,/data-project-filter="all"/);
+  assert.match(html,/data-project-filter="work"/);
+  assert.match(html,/data-project-filter="personal"/);
+  assert.match(html,/data-project-search/);
+  assert.match(html,new RegExp(`data-project-count[^>]*>${publishedProjects.length}개 프로젝트`));
+  assert.equal([...html.matchAll(/data-project-row="/g)].length,publishedProjects.length);
+  assert.equal([...html.matchAll(/aria-label="[^"]+ 상세 보기"/g)].length,publishedProjects.length);
+  for(const project of publishedProjects){
+    assert.match(html,new RegExp(`data-project-row="${project.slug}"`),project.slug);
+    assert.match(html,new RegExp(`href="/projects/${project.slug}/" aria-label="[^"]+ 상세 보기"`),project.slug);
+  }
+});
+
 test('published pages use production metadata and current work takeaways',()=>{
   for(const route of activeRoutes){
     const html=documents.get(route);
