@@ -102,3 +102,5 @@ dialog{color:var(--ink);background:var(--paper);border:1px solid var(--line);bor
 }
 .company-entry { border-bottom:1px solid var(--line); padding-bottom:1.5rem; }
 .company-entry .company-period { color:var(--muted); font-size:.9rem; margin-block:.25rem .65rem; }
+.company-highlights { margin:.5rem 0 0; padding-left:1.15rem; color:var(--muted); font-size:.92rem; line-height:1.65; }
+.company-highlights li + li { margin-top:.25rem; }

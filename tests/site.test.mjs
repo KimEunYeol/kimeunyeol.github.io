@@ -290,6 +290,7 @@ test('quantitative results, leadership and the corrected school name are publish
   const pages=['/','/resume.html','/portfolio/','/experience/'].map(route=>documents.get(route)).join(' ');
   const facts=['33,344행','51개 검증','약 1,400개 DAG','일 최대 약 2GB','2개 사업장','컨테이너 4개','국립금오공과대학교','2020.06.15–2026.11.30'];
   for(const fact of facts)assert.ok(pages.includes(fact),fact);
+  assert.match(documents.get('/experience/'),/33,344행/);
   for(const route of ['/projects/transport-optimization/','/projects/data-lake-upgrade/','/projects/data-lake-environment-support/','/projects/manufacturing-ai-backend/','/projects/data-production-platform/'])assert.match(documents.get(route),/<main[^>]*>/,route);
   for(const slug of ['transport-optimization','data-lake-upgrade','internal-workflow-automation','manufacturing-ai-backend']){
     const project=profile.projects.find(p=>p.slug===slug);
