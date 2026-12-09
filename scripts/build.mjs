@@ -99,7 +99,7 @@ function projectFigure(p){
   if(p.kind==='personal')return table(`${p.name} 제작 내용`,['구분','제작 내용'],p.features.map(feature=>[e(feature.label),e(feature.body)]));
   if(p.visual==='migration')return `<figure><div class="migration-flow"><div><span>기존 환경</span><strong>Airflow → S3</strong><small>Public Cloud</small></div><div><span>검토한 환경</span><strong>Airflow → 공유 스토리지</strong><small>Private IDC</small></div></div><figcaption>적재 경로 비교</figcaption></figure>`;
   if(!p.visual)return '';
-  return `<figure><ol class="flow">${flows[p.visual].map(([label,tech])=>`<li><strong>${e(label)}</strong><span>${e(tech)}</span></li>`).join('')}</ol><figcaption>${p.kind==='ongoing'?'로컬 MVP 구성':'업무 구성을 단순화한 도식'}</figcaption></figure>`;
+  return `<figure><ol class="flow">${flows[p.visual].map(([label,tech])=>`<li><strong>${e(label)}</strong><span>${e(tech)}</span></li>`).join('')}</ol><figcaption>${p.visual==='production'?'로컬 MVP 구성':'업무 구성을 단순화한 도식'}</figcaption></figure>`;
 }
 function casePage(p,index){
   const related=work.entries.filter(w=>w.project===p.slug);
@@ -133,7 +133,6 @@ function experience(){
   return document('경력','',`${companies}<p><a class="detail-link" href="/projects/">프로젝트별 역할과 성과 보기 →</a></p>`,'article-page');
 }
 function workOutcomes(){
-  const current = profile.projects.find(project => project.kind === 'ongoing');
   const linkedProjects = new Set();
   const renderCareer = entry => {
     const project = profile.projects.find(project => project.slug === entry.project);
@@ -150,11 +149,6 @@ function workOutcomes(){
     <h2>업무별 성과</h2>
     <ul class="home-case-list">${recent}</ul>
     ${earlier ? `<details class="home-history"><summary>이전 프로젝트 ${profile.career.length - 3}건</summary><ul class="home-case-list">${earlier}</ul></details>` : ''}
-  </section>
-  <section class="home-current">
-    <h2>현재 진행 중인 작업</h2>
-    <h3><a href="/projects/${e(current.slug)}/">${e(current.name)}</a></h3>
-    <p>${e(current.outcome)}</p>
   </section>`;
 }
 
@@ -170,7 +164,7 @@ function about(){
   return document(profile.name, profile.role, `
     <div class="about-intro">
       <p>${e(lead)}</p>
-      ${background.length ? `<details><summary>일하는 방식과 관심 분야</summary>${background.map(text => `<p>${e(text)}</p>`).join('')}</details>` : ''}
+      ${background.length ? `<details><summary>소개 더 보기</summary>${background.map(text => `<p>${e(text)}</p>`).join('')}</details>` : ''}
     </div>
     ${workOutcomes()}
     <section><h2>주로 다룬 기술</h2><dl class="home-skills">${skills.map(([area, stack]) => `<div><dt>${e(area)}</dt><dd>${e(stack)}</dd></div>`).join('')}</dl></section>
@@ -184,12 +178,12 @@ function resume(){
     return `<article><h3>${e(project.name)}</h3><p class="resume-meta">${e(row.period)} · ${e(project.role)}</p><p>${e(project.summary)}</p></article>`;
   }).join('');
   const otherLeads=profile.projects.filter(p=>p.leadership&&!recentEntries.some(row=>row.project===p.slug));
-  const current=profile.projects.find(p=>p.kind==='ongoing');
+  const platform=profile.projects.find(p=>p.slug==='data-production-platform');
   return document(profile.name,profile.role,`
     <section><h2>경력 요약</h2>${profile.employment.companies.map(company=>`<p><strong>${e(company.name)}</strong> · ${e(company.period)} · ${e(company.role)}<br>${e(company.summary)}</p>`).join('')}</section>
+    <section><h2>최근 사내 개발</h2><p><strong>${e(platform.name)}</strong> · ${e(platform.period)} · ${e(platform.role)}<br>${e(platform.summary)}</p></section>
     <section><h2>최근 기업확인 프로젝트</h2>${recent}</section>
     <section><h2>프로젝트 리딩 경험</h2>${otherLeads.map(p=>`<p><strong>${e(p.name)}</strong> · ${e(p.role)}<br>${e(p.summary)}</p>`).join('')}</section>
-    <section><h2>현재 개발 중인 플랫폼</h2><p><strong>${e(current.name)}</strong> · ${e(current.scope)}</p></section>
     <section><h2>주요 기술</h2><p>Python · Airflow · NiFi · PySpark · Kafka · FastAPI · Docker · OR-Tools</p></section>
     <section><h2>학력·자격</h2><p>${[profile.education,...profile.certificates].map(e).join(' · ')}</p></section>`,'resume-page');
 }

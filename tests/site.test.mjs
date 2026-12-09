@@ -52,7 +52,7 @@ test('public profile contains professional fields and only the approved personal
   const reptile=profile.personalProjects.find(p=>p.slug==='reptilelink');
   assert.equal(reptile.kind,'personal');
   assert.deepEqual(reptile.links,[{label:'서비스 보기',url:'https://reptilelink.netlify.app/'}]);
-  assert.equal(profile.education,'컴퓨터공학 학사');
+  assert.equal(profile.education,'국립금오공과대학교 컴퓨터공학 학사');
   assert.ok(profile.certificates.every(c=>!/[0-9]/.test(c)));
   assert.equal(privateLinks.test(publicText(JSON.stringify({profile,work}))),false);
 });
@@ -269,7 +269,7 @@ test('one-page portfolio preserves approved project facts and detail links',()=>
     assert.ok(main.includes(escape(project.name)));
     assert.ok(main.includes(`/projects/${project.slug}/`));
   }
-  assert.ok(main.includes(escape(profile.projects.find(p=>p.kind==='ongoing').scope)));
+  assert.ok(main.includes(escape(profile.projects.find(p=>p.slug==='data-production-platform').scope)));
   assert.ok(main.includes(escape(profile.personalProjects.find(p=>p.slug==='music-club').scope)));
 
 });
@@ -284,4 +284,18 @@ test('site keeps the one-page resume but offers no PDF download action',async()=
   assert.equal([...resume.matchAll(/<article>/g)].length,3);
   for(const role of profile.career.filter(c=>c.basis==='company-confirmed').slice(0,3))assert.ok(resume.includes(escape(role.period)));
   assert.ok(resume.includes(escape(profile.education)));
+});
+
+test('quantitative results, leadership and the corrected school name are published',()=>{
+  const pages=['/','/resume.html','/portfolio/','/experience/'].map(route=>documents.get(route)).join(' ');
+  const facts=['33,344행','51개 검증','약 1,400개 DAG','일 최대 약 2GB','2개 사업장','컨테이너 4개','국립금오공과대학교','2020.06.15–2026.11.30'];
+  for(const fact of facts)assert.ok(pages.includes(fact),fact);
+  for(const route of ['/projects/transport-optimization/','/projects/data-lake-upgrade/','/projects/data-lake-environment-support/','/projects/manufacturing-ai-backend/','/projects/data-production-platform/'])assert.match(documents.get(route),/<main[^>]*>/,route);
+  for(const slug of ['transport-optimization','data-lake-upgrade','internal-workflow-automation','manufacturing-ai-backend']){
+    const project=profile.projects.find(p=>p.slug===slug);
+    assert.ok(project.leadership&&project.leadership.length>20,slug);
+    assert.ok(documents.get(`/projects/${slug}/`).includes(escape(project.leadership)),slug);
+  }
+  assert.equal(profile.projects.some(p=>p.kind==='ongoing'),false);
+  assert.doesNotMatch(pages,/지금은 사내 데이터 플랫폼|현재 진행 중인 작업|현재 개발 중인 플랫폼/);
 });
