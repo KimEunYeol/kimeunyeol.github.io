@@ -65,15 +65,15 @@ dialog{color:var(--ink);background:var(--paper);border:1px solid var(--line);bor
 .resume-page h3 { font-size:1rem; margin:0 0 4px; }
 .resume-page .resume-meta { margin:3px 0 6px; color:var(--muted); font-size:.9em; }
 @media print {
-  @page resume { size:A4 portrait; margin:16mm 19mm; }
+  @page resume { size:A4 portrait; margin:12mm 18mm; }
   body:has(.resume-page) { page:resume; font-family:"Noto Sans CJK KR",sans-serif; }
-  .resume-page .page-heading { border-bottom:2px solid #344457; padding-bottom:10pt; margin-bottom:13pt; }
-  .resume-page > section + section { margin-top:13pt; }
-  .resume-page > section > h2 { font-size:12pt; color:#25435c; margin:0 0 4pt; }
-  .resume-page article + article { margin-top:7pt; padding-top:7pt; }
-  .resume-page h3 { font-size:10.5pt; }
-  .resume-page p, .resume-page > section > p { font-size:10pt; line-height:1.55; margin:2pt 0; }
-  .resume-page .resume-meta { font-size:9pt; }
+  .resume-page .page-heading { border-bottom:2px solid #344457; padding-bottom:8pt; margin-bottom:10pt; }
+  .resume-page > section + section { margin-top:10pt; }
+  .resume-page > section > h2 { font-size:11.5pt; color:#25435c; margin:0 0 3pt; }
+  .resume-page article + article { margin-top:5pt; padding-top:5pt; }
+  .resume-page h3 { font-size:10pt; }
+  .resume-page p, .resume-page > section > p { font-size:9.2pt; line-height:1.48; margin:1.5pt 0; }
+  .resume-page .resume-meta { font-size:8.6pt; }
 }
 
 /* The same three primary links remain visible at every viewport size. */
