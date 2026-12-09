@@ -201,6 +201,7 @@ test('projects page lists every project with a direct detail link and working fi
   assert.match(html,new RegExp(`data-project-count[^>]*>${publishedProjects.length}개 프로젝트`));
   assert.equal([...html.matchAll(/data-project-row="/g)].length,publishedProjects.length);
   assert.equal([...html.matchAll(/aria-label="[^"]+ 상세 보기"/g)].length,publishedProjects.length);
+  assert.equal([...html.matchAll(/aria-label="[^"]+ 상세 보기">상세 보기 →<\/a>/g)].length,publishedProjects.length);
   for(const project of publishedProjects){
     assert.match(html,new RegExp(`data-project-row="${project.slug}"`),project.slug);
     assert.match(html,new RegExp(`href="/projects/${project.slug}/" aria-label="[^"]+ 상세 보기"`),project.slug);
