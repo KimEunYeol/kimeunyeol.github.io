@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node --test tests/site.test.mjs tests/share.test.mjs",
+    "test": "node --test tests/site.test.mjs tests/share.test.mjs tests/check-generated.test.mjs",
+    "check": "node scripts/check-generated.mjs && npm test",
     "resume:pdf": "node scripts/build.mjs && python3 scripts/resume_pdf.py",
     "preview": "node scripts/preview.mjs"
   },

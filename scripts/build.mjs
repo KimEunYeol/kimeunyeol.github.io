@@ -17,14 +17,14 @@ const e=escape;
 const introductionHtml=profile.introduction.map(paragraph=>`<p>${e(paragraph)}</p>`).join('');
 const origin='https://kimeunyeol.github.io';
 const navItems=[['/','소개'],['/projects/','프로젝트'],['/experience/','경력']];
-export async function save(relative,contents){
-  const target=path.resolve(root,relative);
-  if(!target.startsWith(root)||!/\.(html|xml|txt)$/.test(target))throw new Error('Invalid generated output path');
+export async function save(relative,contents,outputRoot=root){
+  const base=path.resolve(outputRoot),target=path.resolve(base,relative);
+  if(!target.startsWith(base+path.sep)||!/\.(html|xml|txt)$/.test(target))throw new Error('Invalid generated output path');
   await mkdir(path.dirname(target),{recursive:true});await writeFile(target,contents,'utf8');
 }
-export async function pruneGeneratedPages(directory,allowed){
+export async function pruneGeneratedPages(directory,allowed,outputRoot=root){
   if(!['projects','work'].includes(directory))throw new Error('Unsupported generated directory');
-  const base=path.join(root,directory);
+  const base=path.join(outputRoot,directory);
   const entries=await readdir(base,{withFileTypes:true}).catch(error=>{if(error.code==='ENOENT')return [];throw error;});
   for(const entry of entries){
     if(!entry.isDirectory()||allowed.has(entry.name))continue;
@@ -187,19 +187,21 @@ function resume(){
     <section><h2>주요 기술</h2><p>Python · Airflow · NiFi · PySpark · Kafka · FastAPI · Docker · OR-Tools</p></section>
     <section><h2>학력·자격</h2><p>${[profile.education,...profile.certificates].map(e).join(' · ')}</p></section>`,'resume-page');
 }
-export async function build(){
-  await pruneGeneratedPages('projects',new Set(publishedProjects.map(p=>p.slug)));await pruneGeneratedPages('work',new Set(work.entries.map(w=>w.slug)));
+export async function build(outputRoot=root){
+  const write=(relative,contents)=>save(relative,contents,outputRoot);
+  await pruneGeneratedPages('projects',new Set(publishedProjects.map(p=>p.slug)),outputRoot);await pruneGeneratedPages('work',new Set(work.entries.map(w=>w.slug)),outputRoot);
   const pages=[[summaryPath,'포트폴리오','데이터·AI 개발 경험과 참여 프로젝트를 한 페이지로 정리했습니다.',renderPortfolioSummary(profile)],['/','소개',profile.description,about()],['/projects/','프로젝트','데이터·AI 프로젝트와 개인 제작 프로젝트.',projectsIndex()],['/about/','소개',profile.description,about()],['/experience/','경력','데이터 파이프라인과 AI 백엔드 개발 경력.',experience()],['/work/','업무 기록','프로젝트에서 했던 작업과 운영 문제를 정리했습니다.',workIndex()],['/resume.html','이력서',profile.description,resume()]];
-  for(const [route,title,description,body]of pages)await save(route.endsWith('/')?route.slice(1)+'index.html':route.slice(1),page(title,description,body,route));
-  await Promise.all(publishedProjects.map((p,i)=>save(`projects/${p.slug}/index.html`,page(p.name,p.summary,casePage(p,i),`/projects/${p.slug}/`))));
-  await Promise.all(work.entries.map((w,i)=>save(`work/${w.slug}/index.html`,page(w.title,w.summary,workPage(w,i),`/work/${w.slug}/`))));
-  await save('404.html',page('페이지를 찾을 수 없습니다','주소를 확인하거나 프로젝트 목록을 살펴보세요.',document('페이지를 찾을 수 없습니다','주소를 확인하거나 프로젝트 목록을 살펴보세요.','<p><a href="/projects/">프로젝트 목록으로 이동 →</a></p>'),'/404.html','<meta name="robots" content="noindex">'));
+  for(const [route,title,description,body]of pages)await write(route.endsWith('/')?route.slice(1)+'index.html':route.slice(1),page(title,description,body,route));
+  await Promise.all(publishedProjects.map((p,i)=>write(`projects/${p.slug}/index.html`,page(p.name,p.summary,casePage(p,i),`/projects/${p.slug}/`))));
+  await Promise.all(work.entries.map((w,i)=>write(`work/${w.slug}/index.html`,page(w.title,w.summary,workPage(w,i),`/work/${w.slug}/`))));
+  await write('404.html',page('페이지를 찾을 수 없습니다','주소를 확인하거나 프로젝트 목록을 살펴보세요.',document('페이지를 찾을 수 없습니다','주소를 확인하거나 프로젝트 목록을 살펴보세요.','<p><a href="/projects/">프로젝트 목록으로 이동 →</a></p>'),'/404.html','<meta name="robots" content="noindex">'));
   const routes=[...pages.map(p=>p[0]),...publishedProjects.map(p=>`/projects/${p.slug}/`),...work.entries.map(w=>`/work/${w.slug}/`)];
-  await save('sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${routes.map(r=>`<url><loc>${origin}${r}</loc></url>`).join('')}</urlset>`);
-  await save('robots.txt',`User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`);
-  await writeFile(path.join(root,'.nojekyll'),'');
+  await write('sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${routes.map(r=>`<url><loc>${origin}${r}</loc></url>`).join('')}</urlset>`);
+  await write('robots.txt',`User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`);
+  await writeFile(path.join(outputRoot,'.nojekyll'),'');
   const searchDocuments=[...pages.map(([url,title,summary,body])=>({url,title,summary,text:plainText(body)})),...publishedProjects.map(p=>({url:`/projects/${p.slug}/`,title:p.name,summary:p.summary,text:[p.context,p.role,p.leadership,...p.technologies,...p.contributions,...profile.career.filter(c=>c.project===p.slug).map(c=>[c.name,c.period,c.employer,c.client,c.position,c.outcome??p.outcome??p.summary].join(' '))].join(' ')})),...work.entries.map(w=>({url:`/work/${w.slug}/`,title:w.title,summary:w.summary,text:[w.context,...w.actions,...w.results,w.takeaway,...w.technologies].join(' ')}))];
-  await writeFile(path.join(root,'assets/js/search-data.js'),`// Generated by scripts/build.mjs.\nexport const documents = ${JSON.stringify(searchDocuments,null,2)};\n`);
+  await mkdir(path.join(outputRoot,'assets/js'),{recursive:true});
+  await writeFile(path.join(outputRoot,'assets/js/search-data.js'),`// Generated by scripts/build.mjs.\nexport const documents = ${JSON.stringify(searchDocuments,null,2)};\n`);
   console.log(`Built ${publishedProjects.length} projects, ${work.entries.length} work records and ${profile.career.length} career entries.`);
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url))await build();

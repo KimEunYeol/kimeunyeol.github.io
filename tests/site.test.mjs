@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile,stat,readdir,mkdir,writeFile,unlink,rmdir} from 'node:fs/promises';
+import {readFile,stat,readdir,mkdir,mkdtemp,writeFile,rm} from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import {root,profile,publishedProjects,work,escape,pruneGeneratedPages} from '../scripts/build.mjs';
 import {documents as searchDocuments} from '../assets/js/search-data.js';
@@ -97,18 +98,17 @@ test('retired source and identifying image directories are not published',async(
 });
 
 test('a removed record cannot leave its generated index published',async()=>{
-  const fixture=path.join(root,'projects','retired-record-test');
-  await mkdir(fixture,{recursive:true});
-  await writeFile(path.join(fixture,'index.html'),'<p>Retired record</p>');
-  await writeFile(path.join(fixture,'keep.txt'),'unowned file');
+  const temporary=await mkdtemp(path.join(os.tmpdir(),'portfolio-prune-test-'));
+  const fixture=path.join(temporary,'projects','retired-record-test');
   try{
-    await pruneGeneratedPages('projects',new Set(publishedProjects.map(p=>p.slug)));
+    await mkdir(fixture,{recursive:true});
+    await writeFile(path.join(fixture,'index.html'),'<p>Retired record</p>');
+    await writeFile(path.join(fixture,'keep.txt'),'unowned file');
+    await pruneGeneratedPages('projects',new Set(),temporary);
     await assert.rejects(stat(path.join(fixture,'index.html')),{code:'ENOENT'});
     assert.equal(await readFile(path.join(fixture,'keep.txt'),'utf8'),'unowned file');
   }finally{
-    await unlink(path.join(fixture,'index.html')).catch(()=>{});
-    await unlink(path.join(fixture,'keep.txt')).catch(()=>{});
-    await rmdir(fixture);
+    await rm(temporary,{recursive:true,force:true});
   }
 });
 
